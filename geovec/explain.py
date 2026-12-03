@@ -321,7 +321,9 @@ class Report:
     def _along(self, u, v, first, second, idea):
         k = self._multiple(u, v)
         lines = [idea, first, second]
-        if k is not None:
+        if k == 1:
+            lines.append("The two arrows are exactly equal, so they point along the same direction.")
+        elif k is not None:
             lines.append(f"The second arrow is exactly {k} times the first, "
                          "so they point along the same direction.")
         else:
