@@ -15,6 +15,8 @@ uv run geovec --text geovec/examples/1-treasure.geo # explanation in the termina
 | `point A B C` | free points |
 | `circle A B C` | points on one circle centred at the origin `O` |
 | `M = midpoint(A, B)` | build a point (also `A + B - C`, `2 * A / 3`) |
+| `polygon A B C` | draw a closed shape (replaces the automatic outline) |
+| `segment A M`, `dashed A M` | draw a solid or dashed line |
 | `show M` | where is it, and what does it depend on? |
 | `prove collinear(A, B, C)` | prove or disprove |
 

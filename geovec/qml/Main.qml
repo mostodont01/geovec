@@ -68,6 +68,7 @@ ApplicationWindow {
                       "M = midpoint(A, B)     also: centroid, foot,\n" +
                       "  intersect, circumcenter, orthocenter,\n" +
                       "  right, left, + - * /\n" +
+                      "polygon A B C   segment A M   dashed A M\n" +
                       "show M\n" +
                       "prove collinear(A, B, C)     also: perp,\n" +
                       "  parallel, equal_length, concyclic,\n" +
@@ -170,8 +171,16 @@ ApplicationWindow {
                         ctx.strokeStyle = s.strong ? "#f0b449" : "#767d89"
                         ctx.lineWidth = s.strong ? 2 : 1
                         ctx.beginPath()
-                        ctx.moveTo(sx(s.x1), sy(s.y1))
-                        ctx.lineTo(sx(s.x2), sy(s.y2))
+                        const x = sx(s.x1), y = sy(s.y1)
+                        const dx = sx(s.x2) - x, dy = sy(s.y2) - y
+                        const length = Math.hypot(dx, dy)
+                        // dashes by hand: 8 px of line, 6 px of space
+                        const dash = s.dashed ? 8 : length, step = s.dashed ? 14 : length
+                        for (let at = 0; at < length; at += step) {
+                            const end = Math.min(at + dash, length)
+                            ctx.moveTo(x + dx * at / length, y + dy * at / length)
+                            ctx.lineTo(x + dx * end / length, y + dy * end / length)
+                        }
                         ctx.stroke()
                     }
                     for (const c of f.circles) {

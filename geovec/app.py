@@ -19,7 +19,7 @@ def drawing(figure, positions):
     """What to draw for the current positions: points, segments and circles."""
     points = figure.numeric(positions)
     movable = set(figure.free + figure.on_circle)
-    segments, circles = {}, []
+    segments, circles, dashed = {}, [], set()
 
     def line(p, q, strong=False):
         if p is not None and q is not None:
@@ -32,9 +32,15 @@ def drawing(figure, positions):
             return None
 
     turning = False
+    asked = []  # lines the figure asks for; they decide the final style
     for s in figure.statements:
         node = s.expr
-        if s.kind == "define":
+        if s.kind in ("segment", "dashed", "polygon"):
+            ends = [points.get(n) for n in s.names]
+            if s.kind == "polygon":
+                ends.append(ends[0])
+            asked += [(p, q, s.kind == "dashed") for p, q in zip(ends, ends[1:])]
+        elif s.kind == "define":
             new = points.get(s.names[0])
             if isinstance(node, ast.Call):
                 args = [value(a) for a in node.args]
@@ -76,16 +82,28 @@ def drawing(figure, positions):
                 circles.append({"x": centre[0], "y": centre[1], "r": radius, "strong": True})
 
     corners = [points[n] for n in figure.free + figure.on_circle]
-    if len(corners) >= 3 and not turning:
+    own_shape = any(s.kind == "polygon" for s in figure.statements)
+    if len(corners) >= 3 and not turning and not own_shape:
         for i, corner in enumerate(corners):
             line(corner, corners[(i + 1) % len(corners)])
     if figure.on_circle:
         circles.append({"x": 0.0, "y": 0.0, "r": 3.0, "strong": False})
 
+    for p, q, dash in asked:
+        if p is None or q is None:
+            continue
+        key = (q, p) if (q, p) in segments else (p, q)
+        segments.setdefault(key, False)
+        if dash:
+            dashed.add(key)
+        else:
+            dashed.discard(key)
+
     return {
         "points": [{"name": n, "x": x, "y": y, "movable": n in movable}
                    for n, (x, y) in points.items()],
-        "segments": [{"x1": p[0], "y1": p[1], "x2": q[0], "y2": q[1], "strong": s}
+        "segments": [{"x1": p[0], "y1": p[1], "x2": q[0], "y2": q[1], "strong": s,
+                      "dashed": (p, q) in dashed}
                      for (p, q), s in segments.items()],
         "circles": circles,
     }

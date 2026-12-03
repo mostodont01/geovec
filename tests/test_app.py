@@ -48,6 +48,17 @@ def test_dragging_the_start_keeps_the_treasure(app):
     assert point(backend, "P") != walk
 
 
+def test_drawing_commands(app):
+    backend = Backend()
+    backend.compute("point A B C\nM = midpoint(B, C)\npolygon A B C\ndashed A M")
+    assert not backend.error
+    lines = backend.figure["segments"]
+    assert sum(s["dashed"] for s in lines) == 1
+    assert len(lines) == 4  # three sides (BC only once) plus AM
+    backend.compute("point A B\nsegment A Z")
+    assert "'Z' is not defined" in backend.error
+
+
 def test_error_is_reported_and_recovers(app):
     backend = Backend()
     backend.compute("point A\nB = nope(A)")

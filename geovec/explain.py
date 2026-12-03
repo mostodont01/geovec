@@ -191,7 +191,7 @@ class Report:
             self.vectors[name] = {(name, False): Fraction(1)}
         self._setup()
         for statement in self.figure.statements:
-            if statement.kind in ("point", "circle"):
+            if statement.kind not in ("define", "show", "prove"):  # nothing to explain
                 continue
             try:
                 getattr(self, "_" + statement.kind)(statement)

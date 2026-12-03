@@ -42,7 +42,7 @@ CLAIMS = {
 
 @dataclass
 class Statement:
-    kind: str  # point | circle | define | show | prove
+    kind: str  # point | circle | define | show | prove | segment | dashed | polygon
     line: int
     names: list = dc_field(default_factory=list)
     expr: object = None
@@ -106,6 +106,14 @@ def parse(source):
                 known.add("O")
             for name in names:
                 add(name)
+            statements.append(Statement(word, number, names, text=text))
+        elif word in ("segment", "dashed", "polygon") and "=" not in text:
+            names = rest.replace(",", " ").split()
+            if len(names) < (3 if word == "polygon" else 2):
+                fail(f"{word} needs at least {3 if word == 'polygon' else 2} points")
+            for name in names:
+                if name not in known:
+                    fail(f"'{name}' is not defined yet")
             statements.append(Statement(word, number, names, text=text))
         elif word == "show":
             node = expression(rest)
