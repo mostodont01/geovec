@@ -71,6 +71,26 @@ def test_steps_show_terms_before_they_cancel():
         "½(A + RA − RS) + ½(B − RB + RS)" in treasure
 
 
+def test_intersection_at_a_fixed_fraction_is_explained_with_vectors():
+    report = Report("""
+point A B C
+D = midpoint(B, C)
+E = midpoint(C, A)
+G = intersect(A, D, B, E)
+prove collinear(C, G, midpoint(A, B))
+""")
+    text = to_text(report)
+    assert report.proofs == [True]
+    assert "With s = 2/3: ⅓A + ⅓B + ⅓C" in text
+    assert "times the first" in text and "coordinates" not in text
+
+
+def test_intersection_depending_on_the_shape_uses_coordinates():
+    report = Report("point A B C D\nX = intersect(A, C, B, D)\nprove collinear(A, X, C)")
+    assert report.proofs == [True]
+    assert "computed with coordinates" in to_text(report)
+
+
 def test_circle_points_stay_on_circle():
     points = Figure("circle A").numeric({"A": (10, 10)})
     assert math.hypot(*points["A"]) == pytest.approx(3)

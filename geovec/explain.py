@@ -76,6 +76,11 @@ def linear(node, vectors, on_circle):
         return combine(combine(args[0], args[1]), args[2])
     if any(a is None for a in args):
         return None
+    if name == "intersect":
+        found = crossing(*args)
+        if found is None:
+            return None
+        return combine(args[0], combine(args[1], args[0], -1), found[0])
     if name == "midpoint":
         return times(Fraction(1, 2), combine(args[0], args[1]))
     if name == "centroid":
@@ -84,6 +89,27 @@ def linear(node, vectors, on_circle):
         return turn_right(args[0])
     if name == "left":
         return times(-1, turn_right(args[0]))
+    return None
+
+
+def crossing(a, b, c, d):
+    """Fractions (s, t) with a + s(b − a) = c + t(d − c), if they are plain numbers.
+
+    Each arrow gives one equation u·s − v·t = w. Returns None if the fractions
+    depend on the shape of the figure (or any of the points isn't linear).
+    """
+    if any(p is None for p in (a, b, c, d)):
+        return None
+    u, v, w = combine(b, a, -1), combine(d, c, -1), combine(c, a, -1)
+    keys = list({**u, **v, **w})
+    rows = [(u.get(k, 0), -v.get(k, 0), w.get(k, 0)) for k in keys]
+    for i, (p, q, m) in enumerate(rows):
+        for x, y, n in rows[i + 1:]:
+            det = p * y - q * x
+            if det:
+                s, t = (m * y - q * n) / det, (p * n - m * x) / det
+                fits = all(f * s + g * t == h for f, g, h in rows)
+                return (s, t) if fits else None
     return None
 
 
@@ -206,11 +232,25 @@ class Report:
             if isinstance(s.expr, ast.Call) and s.expr.func.id == "orthocenter" \
                     and all(ast.unparse(a) in self.circle for a in s.expr.args):
                 lines.append("Because O is the circumcentre, the orthocentre is the sum of the corners.")
+            if isinstance(s.expr, ast.Call) and s.expr.func.id == "intersect":
+                lines += self._crossing(name, s.expr.args)
             inside = self._substituted(s.expr)
             if inside:
                 lines.append(f"Putting in what we know: {name} = {inside}")
             lines.append(f"Written out: {name} = {vector_text(combo)}")
         self.blocks.append(Block(f"Build {name}", lines))
+
+    def _crossing(self, name, nodes):
+        a, b, c, d = (ast.unparse(n) for n in nodes)
+        vectors = [linear(n, self.vectors, self.circle) for n in nodes]
+        s, t = crossing(*vectors)
+        first = combine(vectors[0], combine(vectors[1], vectors[0], -1), s)
+        second = combine(vectors[2], combine(vectors[3], vectors[2], -1), t)
+        return [f"A point of line {a}{b} is {a} + s·({b} − {a}); of line {c}{d} it is "
+                f"{c} + t·({d} − {c}).",
+                f"With s = {s}: {vector_text(first)}",
+                f"With t = {t}: {vector_text(second)}",
+                f"These are the same arrow, so that point is on both lines: it is {name}."]
 
     def _substituted(self, node):
         """'½(A + RA − RS) + ½(B − RB + RS)' for a midpoint or centroid of built points."""

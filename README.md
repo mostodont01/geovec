@@ -31,8 +31,8 @@ and "equals zero" is an exact test. Special positions (for example three free
 points that happen to be on a line) are not treated separately.
 
 Steps are written with vectors when the points are built from sums, midpoints and
-90° turns (or are the orthocentre / circumcentre of points on `circle`). With
-intersections, feet, `concyclic` and `concurrent`, the explanation only states the
+90° turns, intersections of such lines at a fixed fraction, or are the orthocentre /
+circumcentre of points on `circle`. With other intersections, feet, `concyclic` and `concurrent`, the explanation only states the
 method and the result.
 
 Not supported yet: angle bisectors, incircles, tangents, angles, given conditions
